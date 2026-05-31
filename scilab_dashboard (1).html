@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Madhu Mithaa's Signal Lab</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet"/>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --candy-bg:   #fff0fa;
+  --candy-bg2:  #f0f4ff;
+  --am:         #ff3d9a;
+  --dsb:        #7c3aff;
+  --ssb:        #ff8c00;
+  --fm:         #00b87c;
+  --am-light:   #ffe4f2;
+  --dsb-light:  #ede4ff;
+  --ssb-light:  #fff3dd;
+  --fm-light:   #d4f7ed;
+  --text:       #2d1b4e;
+  --muted:      #9988bb;
+  --white:      #ffffff;
+}
+html { scroll-behavior: smooth; }
+body {
+  background: linear-gradient(135deg, #fff0fa 0%, #f0f4ff 50%, #fff8f0 100%);
+  color: var(--text);
+  font-family: 'Nunito', sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* floating candy shapes in background */
+body::before {
+  content:'';
+  position:fixed;inset:0;
+  background-image:
+    radial-gradient(circle at 10% 20%, rgba(255,61,154,.07) 0%, transparent 40%),
+    radial-gradient(circle at 90% 80%, rgba(124,58,255,.07) 0%, transparent 40%),
+    radial-gradient(circle at 50% 50%, rgba(0,184,124,.05) 0%, transparent 50%);
+  pointer-events:none;z-index:0;
+}
+
+/* ── PAGES ── */
+.page { display:none; min-height:100vh; position:relative; z-index:1; }
+.page.active { display:block; }
+
+/* ════════ DASHBOARD ════════ */
+#dash { display:none; flex-direction:column; align-items:center; padding:60px 24px 40px; min-height:100vh; position:relative; z-index:1; }
+#dash.active { display:flex; }
+
+/* bouncing candy dots decoration */
+.candy-dots {
+  display:flex; gap:10px; margin-bottom:28px;
+  opacity:0; animation: popIn .5s .1s ease forwards;
+}
+.candy-dot {
+  width:14px; height:14px; border-radius:50%;
+  animation: bounce 1.4s infinite ease-in-out;
+}
+.candy-dot:nth-child(1){ background:var(--am);   animation-delay:0s }
+.candy-dot:nth-child(2){ background:var(--dsb);  animation-delay:.15s }
+.candy-dot:nth-child(3){ background:var(--ssb);  animation-delay:.3s }
+.candy-dot:nth-child(4){ background:var(--fm);   animation-delay:.45s }
+@keyframes bounce{ 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+
+.dash-eyebrow {
+  font-family:'Fredoka One',cursive;
+  font-size:13px; letter-spacing:4px; text-transform:uppercase;
+  background: linear-gradient(90deg,var(--am),var(--dsb),var(--ssb),var(--fm));
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+  margin-bottom:12px;
+  opacity:0; animation: popIn .6s .2s ease forwards;
+}
+.dash-title {
+  font-family:'Fredoka One',cursive;
+  font-size:clamp(2.6rem,9vw,5.5rem);
+  line-height:1.05; text-align:center;
+  opacity:0; animation: popIn .7s .3s ease forwards;
+}
+.dash-title .name1 {
+  background: linear-gradient(135deg,#ff3d9a,#ff8c00);
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+  display:block;
+}
+.dash-title .name2 {
+  background: linear-gradient(135deg,#7c3aff,#00b87c);
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+  display:block;
+}
+.dash-sub {
+  margin-top:14px; font-size:1rem; color:var(--muted); max-width:400px;
+  text-align:center; line-height:1.7;
+  opacity:0; animation: popIn .7s .45s ease forwards;
+}
+
+/* rainbow divider */
+.rainbow-bar {
+  width:200px; height:5px; border-radius:10px; margin:28px auto 50px;
+  background:linear-gradient(90deg,#ff3d9a,#ff8c00,#ffe000,#00b87c,#7c3aff);
+  opacity:0; animation: popIn .6s .5s ease forwards;
+}
+
+/* ── CARDS ── */
+.cards {
+  display:grid;
+  grid-template-columns: repeat(2, minmax(260px,360px));
+  gap:22px; width:100%; max-width:780px;
+}
+@media(max-width:600px){ .cards{ grid-template-columns:1fr; } }
+
+.card {
+  position:relative;
+  border-radius:24px;
+  padding:30px 28px 28px;
+  cursor:pointer;
+  overflow:hidden;
+  border:3px solid transparent;
+  transition:transform .3s cubic-bezier(.23,1,.32,1), box-shadow .3s ease;
+  opacity:0; animation: popIn .6s ease forwards;
+}
+.card:nth-child(1){animation-delay:.5s}
+.card:nth-child(2){animation-delay:.6s}
+.card:nth-child(3){animation-delay:.7s}
+.card:nth-child(4){animation-delay:.8s}
+
+.card-am  { background:var(--am-light);  border-color:#ffb3d9; --c:var(--am);  }
+.card-dsb { background:var(--dsb-light); border-color:#c4abff; --c:var(--dsb); }
+.card-ssb { background:var(--ssb-light); border-color:#ffd490; --c:var(--ssb); }
+.card-fm  { background:var(--fm-light);  border-color:#80e8c8; --c:var(--fm);  }
+
+.card:hover {
+  transform:translateY(-10px) rotate(-1deg) scale(1.02);
+  box-shadow:0 20px 50px color-mix(in srgb, var(--c) 30%, transparent);
+  border-color:var(--c);
+}
+
+/* big emoji icon */
+.card-emoji {
+  font-size:2.4rem; margin-bottom:16px; display:block;
+  animation:wobble 3s infinite ease-in-out;
+}
+@keyframes wobble{ 0%,100%{transform:rotate(-5deg)} 50%{transform:rotate(5deg)} }
+.card:nth-child(2) .card-emoji{ animation-delay:.4s }
+.card:nth-child(3) .card-emoji{ animation-delay:.8s }
+.card:nth-child(4) .card-emoji{ animation-delay:1.2s }
+
+.card-wave { width:100%; height:55px; margin-bottom:18px; }
+.card-wave canvas { width:100%; height:100%; display:block; }
+
+.card-tag {
+  font-family:'Fredoka One',cursive;
+  font-size:10px; letter-spacing:3px; text-transform:uppercase;
+  padding:3px 12px; border-radius:20px;
+  background:var(--c); color:#fff;
+  display:inline-block; margin-bottom:10px;
+}
+.card-name {
+  font-family:'Fredoka One',cursive;
+  font-size:2rem; color:var(--c); margin-bottom:6px; line-height:1;
+}
+.card-desc { font-size:.8rem; color:var(--muted); line-height:1.6; }
+
+.card-arrow {
+  position:absolute; bottom:20px; right:20px;
+  width:38px; height:38px; border-radius:50%;
+  background:var(--c); color:#fff;
+  display:flex; align-items:center; justify-content:center;
+  font-size:1.1rem;
+  transition:transform .3s;
+  box-shadow:0 4px 14px color-mix(in srgb, var(--c) 40%, transparent);
+}
+.card:hover .card-arrow { transform:scale(1.2) rotate(45deg); }
+
+@keyframes popIn {
+  from{opacity:0;transform:scale(.85) translateY(16px)}
+  to{opacity:1;transform:scale(1) translateY(0)}
+}
+
+/* ════════ EXPERIMENT PAGE ════════ */
+.exp-page { display:none; flex-direction:column; min-height:100vh; padding-bottom:80px; }
+.exp-page.active { display:flex; }
+
+.exp-topbar {
+  display:flex; align-items:center; gap:14px;
+  padding:16px 28px;
+  background:rgba(255,255,255,.8);
+  backdrop-filter:blur(20px);
+  border-bottom:3px solid;
+  position:sticky; top:0; z-index:100;
+}
+#page-am  .exp-topbar { border-color:var(--am);  }
+#page-dsb .exp-topbar { border-color:var(--dsb); }
+#page-ssb .exp-topbar { border-color:var(--ssb); }
+#page-fm  .exp-topbar { border-color:var(--fm);  }
+
+.back-btn {
+  background:none; border:2.5px solid currentColor; border-radius:30px;
+  padding:7px 18px; font-family:'Nunito',sans-serif; font-weight:700;
+  font-size:.85rem; cursor:pointer; color:inherit;
+  transition:background .2s, color .2s;
+}
+.back-btn:hover { background:var(--c); color:#fff; border-color:var(--c); }
+
+.exp-topbar-title {
+  font-family:'Fredoka One',cursive; font-size:1.1rem; letter-spacing:1px;
+}
+.topbar-name {
+  margin-left:auto; font-family:'Fredoka One',cursive; font-size:.85rem;
+  background:linear-gradient(90deg,var(--am),var(--dsb));
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+}
+
+/* hero */
+.exp-hero {
+  padding:50px 32px 40px; position:relative; overflow:hidden;
+}
+.exp-hero::before {
+  content:'';
+  position:absolute;inset:0;
+  background:radial-gradient(ellipse at 0% 50%, color-mix(in srgb, var(--c) 12%, transparent), transparent 55%);
+  pointer-events:none;
+}
+.exp-emoji-big { font-size:3.5rem; display:block; margin-bottom:12px; }
+.exp-big-tag {
+  font-family:'Fredoka One',cursive; font-size:10px; letter-spacing:4px;
+  text-transform:uppercase; padding:4px 14px; border-radius:20px;
+  background:var(--c); color:#fff; display:inline-block; margin-bottom:14px;
+}
+.exp-hero-title {
+  font-family:'Fredoka One',cursive;
+  font-size:clamp(3rem,9vw,6rem);
+  color:var(--c); line-height:1; margin-bottom:12px;
+}
+.exp-hero-sub { font-size:.95rem; color:var(--muted); max-width:540px; line-height:1.7; }
+
+/* params strip */
+.params-strip {
+  display:flex; flex-wrap:wrap;
+  border-top:2px dashed color-mix(in srgb, var(--c) 30%, transparent);
+  border-bottom:2px dashed color-mix(in srgb, var(--c) 30%, transparent);
+  background:color-mix(in srgb, var(--c) 6%, white);
+}
+.param-cell { flex:1; min-width:110px; padding:14px 20px; border-right:1px dashed color-mix(in srgb, var(--c) 20%, transparent); }
+.param-cell:last-child{ border-right:none }
+.param-k { font-size:9px; letter-spacing:2px; text-transform:uppercase; color:var(--muted); margin-bottom:4px; }
+.param-v { font-family:'Fredoka One',cursive; font-size:1.15rem; color:var(--c); }
+
+/* subplots */
+.subplots { padding:36px 28px; display:flex; flex-direction:column; gap:28px; }
+
+.subplot-block {
+  background:#fff; border-radius:20px;
+  border:2.5px solid color-mix(in srgb, var(--c) 25%, transparent);
+  overflow:hidden;
+  box-shadow:0 6px 24px color-mix(in srgb, var(--c) 10%, transparent);
+  opacity:0; transform:translateY(20px);
+  transition:opacity .5s, transform .5s;
+}
+.subplot-block.show { opacity:1; transform:translateY(0); }
+.subplot-block:nth-child(2){ transition-delay:.1s }
+.subplot-block:nth-child(3){ transition-delay:.2s }
+
+.subplot-header {
+  display:flex; align-items:center; gap:12px; padding:14px 22px;
+  border-bottom:2px dashed color-mix(in srgb, var(--c) 20%, transparent);
+  background:color-mix(in srgb, var(--c) 5%, white);
+}
+.subplot-num { font-size:9px; letter-spacing:3px; color:var(--muted); font-weight:700; }
+.subplot-title { flex:1; font-weight:800; font-size:.95rem; }
+.subplot-badge {
+  font-family:'Fredoka One',cursive; font-size:9px; letter-spacing:2px;
+  padding:3px 12px; border-radius:20px;
+  background:var(--c); color:#fff;
+}
+.subplot-canvas-wrap {
+  padding:24px 20px; background:#fafbff; position:relative;
+}
+.subplot-canvas-wrap::before {
+  content:'';position:absolute;inset:0;
+  background-image:
+    linear-gradient(rgba(0,0,0,.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,0,0,.025) 1px, transparent 1px);
+  background-size:32px 32px;
+  pointer-events:none;
+}
+.subplot-canvas-wrap canvas { display:block; width:100%; position:relative; z-index:1; }
+.subplot-footer {
+  padding:10px 22px; font-size:.78rem; color:var(--muted); font-weight:600;
+  border-top:1px solid color-mix(in srgb, var(--c) 12%, transparent);
+  background:color-mix(in srgb, var(--c) 3%, white);
+}
+
+/* footer */
+#site-footer {
+  text-align:center; padding:40px 20px;
+  border-top:3px dashed #ffb3d9;
+  font-family:'Fredoka One',cursive;
+  letter-spacing:2px;
+  background:linear-gradient(135deg,#fff0fa,#f0f4ff);
+}
+.footer-inner {
+  font-size:1rem;
+  background:linear-gradient(90deg,var(--am),var(--dsb),var(--ssb),var(--fm));
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+}
+
+@media(max-width:600px){
+  .exp-hero{padding:36px 18px 28px}
+  .subplots{padding:20px 14px}
+  .exp-topbar{padding:14px 16px}
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════════ DASHBOARD ══════════════ -->
+<div id="dash" class="page active">
+  <div class="candy-dots">
+    <div class="candy-dot"></div><div class="candy-dot"></div>
+    <div class="candy-dot"></div><div class="candy-dot"></div>
+  </div>
+  <div class="dash-eyebrow">✦ Scilab Signal Lab ✦</div>
+  <div class="dash-title">
+    <span class="name1">MADHU</span>
+    <span class="name2">MITHAA</span>
+  </div>
+  <p class="dash-sub">🍭 Pick an experiment to explore the sweet world of signal modulation!</p>
+  <div class="rainbow-bar"></div>
+
+  <div class="cards">
+    <div class="card card-am" onclick="showExp('am')">
+      <span class="card-emoji">🌸</span>
+      <div class="card-wave"><canvas id="prev-am" height="55"></canvas></div>
+      <div class="card-tag">Exp 01</div>
+      <div class="card-name">AM</div>
+      <p class="card-desc">Amplitude Modulation<br/>Am=4.85V · fc=5020Hz · μ=0.625</p>
+      <div class="card-arrow">→</div>
+    </div>
+    <div class="card card-dsb" onclick="showExp('dsb')">
+      <span class="card-emoji">🔮</span>
+      <div class="card-wave"><canvas id="prev-dsb" height="55"></canvas></div>
+      <div class="card-tag">Exp 02</div>
+      <div class="card-name">DSBSC</div>
+      <p class="card-desc">Double Sideband Suppressed Carrier<br/>Am=6.22V · fc=5610Hz</p>
+      <div class="card-arrow">→</div>
+    </div>
+    <div class="card card-ssb" onclick="showExp('ssb')">
+      <span class="card-emoji">🍊</span>
+      <div class="card-wave"><canvas id="prev-ssb" height="55"></canvas></div>
+      <div class="card-tag">Exp 03</div>
+      <div class="card-name">SSBSC</div>
+      <p class="card-desc">Single Sideband Suppressed Carrier<br/>Am=6.22V · BW = ½×DSBSC</p>
+      <div class="card-arrow">→</div>
+    </div>
+    <div class="card card-fm" onclick="showExp('fm')">
+      <span class="card-emoji">🌿</span>
+      <div class="card-wave"><canvas id="prev-fm" height="55"></canvas></div>
+      <div class="card-tag">Exp 04</div>
+      <div class="card-name">FM</div>
+      <p class="card-desc">Frequency Modulation<br/>am=8.96V · fc=6790Hz · β=1.97</p>
+      <div class="card-arrow">→</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ AM PAGE ══════════════ -->
+<div id="page-am" class="exp-page" style="--c:var(--am)">
+  <div class="exp-topbar" style="color:var(--am)">
+    <button class="back-btn" style="color:var(--am)" onclick="goBack()">← Back</button>
+    <span class="exp-topbar-title">Amplitude Modulation</span>
+    <span class="topbar-name">Madhu Mithaa</span>
+  </div>
+  <div class="exp-hero">
+    <span class="exp-emoji-big">🌸</span>
+    <div class="exp-big-tag">Experiment 01</div>
+    <div class="exp-hero-title">AM</div>
+    <p class="exp-hero-sub">The carrier amplitude varies proportionally with the message signal. Modulation index μ = Am/Ac = 0.625 — under-modulated for a clean envelope.</p>
+  </div>
+  <div class="params-strip">
+    <div class="param-cell"><div class="param-k">Am</div><div class="param-v">4.85 V</div></div>
+    <div class="param-cell"><div class="param-k">fm</div><div class="param-v">502 Hz</div></div>
+    <div class="param-cell"><div class="param-k">Ac</div><div class="param-v">7.76 V</div></div>
+    <div class="param-cell"><div class="param-k">fc</div><div class="param-v">5020 Hz</div></div>
+    <div class="param-cell"><div class="param-k">fs</div><div class="param-v">50200 Hz</div></div>
+    <div class="param-cell"><div class="param-k">μ</div><div class="param-v">0.625</div></div>
+  </div>
+  <div class="subplots">
+    <div class="subplot-block">
+      <div class="subplot-header">
+        <span class="subplot-num">SUBPLOT 1/3</span>
+        <span class="subplot-title">Message Signal — eₘ(t)</span>
+        <span class="subplot-badge">502 Hz</span>
+      </div>
+      <div class="subplot-canvas-wrap"><canvas id="am-1" height="150"></canvas></div>
+      <div class="subplot-footer">em = Am · cos(2π · fm · t) &nbsp;|&nbsp; Am=4.85 V, fm=502 Hz</div>
+    </div>
+    <div class="subplot-block">
+      <div class="subplot-header">
+        <span class="subplot-num">SUBPLOT 2/3</span>
+        <span class="subplot-title">Carrier Signal — eᶜ(t)</span>
+        <span class="subplot-badge">5020 Hz</span>
+      </div>
+      <div class="subplot-canvas-wrap"><canvas id="am-2" height="150"></canvas></div>
+      <div class="subplot-footer">ec = Ac · cos(2π · fc · t) &nbsp;|&nbsp; Ac=7.76 V, fc=5020 Hz</div>
+    </div>
+    <div class="subplot-block">
+      <div class="subplot-header">
+        <span class="subplot-num">SUBPLOT 3/3</span>
+        <span class="subplot-title">AM Output — eₐₘ(t)</span>
+        <span class="subplot-badge">MODULATED ✦</span>
+      </div>
+      <div class="subplot-canvas-wrap"><canvas id="am-3" height="150"></canvas></div>
+      <div class="subplot-footer">eam = (Ac + em) · cos(2π · fc · t)</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ DSBSC PAGE ══════════════ -->
+<div id="page-dsb" class="exp-page" style="--c:var(--dsb)">
+  <div class="exp-topbar" style="color:var(--dsb)">
+    <button class="back-btn" style="color:var(--dsb)" onclick="goBack()">← Back</button>
+    <span class="exp-topbar-title">DSBSC</span>
+    <span class="topbar-name">Madhu Mithaa</span>
+  </div>
+  <div class="exp-hero">
+    <span class="exp-emoji-big">🔮</span>
+    <div class="exp-big-tag">Experiment 02</div>
+    <div class="exp-hero-title">DSBSC</div>
+    <p class="exp-hero-sub">Double Sideband Suppressed Carrier — carrier is eliminated, only both sidebands are transmitted. Better power efficiency than standard AM.</p>
+  </div>
+  <div class="params-strip">
+    <div class="param-cell"><div class="param-k">Am</div><div class="param-v">6.22 V</div></div>
+    <div class="param-cell"><div class="param-k">fm</div><div class="param-v">561 Hz</div></div>
+    <div class="param-cell"><div class="param-k">Ac</div><div class="param-v">9.952 V</div></div>
+    <div class="param-cell"><div class="param-k">fc</div><div class="param-v">5610 Hz</div></div>
+    <div class="param-cell"><div class="param-k">fs</div><div class="param-v">56100 Hz</div></div>
+    <div class="param-cell"><div class="param-k">Method</div><div class="param-v" style="font-size:.9rem">eam1−eam2</div></div>
+  </div>
+  <div class="subplots">
+    <div class="subplot-block">
+      <div class="subplot-header">
+        <span class="subplot-num">SUBPLOT 1/3</span>
+        <span class="subplot-title">Message Signal — eₘ(t)</span>
+        <span class="subplot-badge">561 Hz</span>
+      </div>
+      <div class="subplot-canvas-wrap"><canvas id="dsb-1" height="150"></canvas></div>
+      <div class="subplot-footer">em = Am · cos(2π · fm · t) &nbsp;|&nbsp; Am=6.22 V, fm=561 Hz</div>
+    </div>
+    <div class="subplot-block">
+      <div class="subplot-header">
+        <span class="subplot-num">SUBPLOT 2/3</span>
+        <span class="subplot-title">Carrier Signal — eᶜ(t)</span>
+        <span class="subplot-badge">5610 Hz</span>
+      </div>
+      <div class="subplot-canvas-wrap"><canvas id="dsb-2" height="150"></canvas></div>
+      <div class="subplot-footer">ec = Ac · cos(2π · fc · t) &nbsp;|&nbsp; Ac=9.952 V, fc=5610 Hz</div>
+    </div>
+    <div class="subplot-block">
+      <div class="subplot-header">
+        <span class="subplot-num">SUBPLOT 3/3</span>
+        <span class="subplot-title">DSBSC Output — edsbsc(t)</span>
+        <span class="subplot-badge">SUPPRESSED ✦</span>
+      </div>
+      <div class="subplot-canvas-wrap"><canvas id="dsb-3" height="150"></canvas></div>
+      <div class="subplot-footer">edsbsc = eam1 − eam2 = 2 · em · cos(2π · fc · t)</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ SSBSC PAGE ══════════════ -->
+<div id="page-ssb" class="exp-page" style="--c:var(--ssb)">
+  <div class="exp-topbar" style="color:var(--ssb)">
+    <button class="back-btn" style="color:var(--ssb)" onclick="goBack()">← Back</button>
+    <span class="exp-topbar-title">SSBSC</span>
+    <span class="topbar-name">Madhu Mithaa</span>
+  </div>
+  <div class="exp-hero">
+    <span class="exp-emoji-big">🍊</span>
+    <div class="exp-big-tag">Experiment 03</div>
+    <div class="exp-hero-title">SSBSC</div>
+    <p class="exp-hero-sub">Single Sideband Suppressed Carrier — only one sideband is transmitted, halving the bandwidth. Maximum spectral efficiency for long-distance comms.</p>
+  </div>
+  <div class="params-strip">
+    <div class="param-cell"><div class="param-k">Am</div><div class="param-v">6.22 V</div></div>
+    <div class="param-cell"><div class="param-k">fm</div><div class="param-v">561 Hz</div></div>
+    <div class="param-cell"><div class="param-k">Ac</div><div class="param-v">9.952 V</div></div>
+    <div class="param-cell"><div class="param-k">fc</div><div class="param-v">5610 Hz</div></div>
+    <div class="param-cell"><div class="param-k">fs</div><div class="param-v">56100 Hz</div></div>
+    <div class="param-cell"><div class="param-k">BW</div><div class="param-v">½ DSB</div></div>
+  </div>
+  <div class="subplots">
+    <div class="subplot-block">
+      <div class="subplot-header">
+        <span class="subplot-num">SUBPLOT 1/3</span>
+        <span class="subplot-title">Message Signal — eₘ(t)</span>
+        <span class="subplot-badge">561 Hz</span>
+      </div>
+      <div class="subplot-canvas-wrap"><canvas id="ssb-1" height="150"></canvas></div>
+      <div class="subplot-footer">em = Am · cos(2π · fm · t)</div>
+    </div>
+    <div class="subplot-block">
+      <div class="subplot-header">
+        <span class="subplot-num">SUBPLOT 2/3</span>
+        <span class="subplot-title">Carrier Signal — eᶜ(t)</span>
+        <span class="subplot-badge">5610 Hz</span>
+      </div>
+      <div class="subplot-canvas-wrap"><canvas id="ssb-2" height="150"></canvas></div>
+      <div class="subplot-footer">ec = Ac · cos(2π · fc · t)</div>
+    </div>
+    <div class="subplot-block">
+      <div class="subplot-header">
+        <span class="subplot-num">SUBPLOT 3/3</span>
+        <span class="subplot-title">SSBSC Output</span>
+        <span class="subplot-badge">SINGLE BAND ✦</span>
+      </div>
+      <div class="subplot-canvas-wrap"><canvas id="ssb-3" height="150"></canvas></div>
+      <div class="subplot-footer">Upper sideband: ½ · Am · Ac · cos(2π · (fc+fm) · t)</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ FM PAGE ══════════════ -->
+<div id="page-fm" class="exp-page" style="--c:var(--fm)">
+  <div class="exp-topbar" style="color:var(--fm)">
+    <button class="back-btn" style="color:var(--fm)" onclick="goBack()">← Back</button>
+    <span class="exp-topbar-title">Frequency Modulation</span>
+    <span class="topbar-name">Madhu Mithaa</span>
+  </div>
+  <div class="exp-hero">
+    <span class="exp-emoji-big">🌿</span>
+    <div class="exp-big-tag">Experiment 04</div>
+    <div class="exp-hero-title">FM</div>
+    <p class="exp-hero-sub">Carrier frequency varies with message amplitude. β = 1.97 — wideband FM with superior noise immunity compared to AM.</p>
+  </div>
+  <div class="params-strip">
+    <div class="param-cell"><div class="param-k">am</div><div class="param-v">8.96 V</div></div>
+    <div class="param-cell"><div class="param-k">fm</div><div class="param-v">679 Hz</div></div>
+    <div class="param-cell"><div class="param-k">ac</div><div class="param-v">14.336 V</div></div>
+    <div class="param-cell"><div class="param-k">fc</div><div class="param-v">6790 Hz</div></div>
+    <div class="param-cell"><div class="param-k">fs</div><div class="param-v">67900 Hz</div></div>
+    <div class="param-cell"><div class="param-k">β</div><div class="param-v">1.97</div></div>
+  </div>
+  <div class="subplots">
+    <div class="subplot-block">
+      <div class="subplot-header">
+        <span class="subplot-num">SUBPLOT 1/3</span>
+        <span class="subplot-title">Message Signal — eₘ(t)</span>
+        <span class="subplot-badge">679 Hz</span>
+      </div>
+      <div class="subplot-canvas-wrap"><canvas id="fm-1" height="150"></canvas></div>
+      <div class="subplot-footer">em = am · cos(2π · fm · t) &nbsp;|&nbsp; am=8.96 V, fm=679 Hz</div>
+    </div>
+    <div class="subplot-block">
+      <div class="subplot-header">
+        <span class="subplot-num">SUBPLOT 2/3</span>
+        <span class="subplot-title">Carrier Signal — eᶜ(t)</span>
+        <span class="subplot-badge">6790 Hz</span>
+      </div>
+      <div class="subplot-canvas-wrap"><canvas id="fm-2" height="150"></canvas></div>
+      <div class="subplot-footer">ec = ac · cos(2π · fc · t) &nbsp;|&nbsp; ac=14.336 V, fc=6790 Hz</div>
+    </div>
+    <div class="subplot-block">
+      <div class="subplot-header">
+        <span class="subplot-num">SUBPLOT 3/3</span>
+        <span class="subplot-title">FM Output — efm(t)</span>
+        <span class="subplot-badge">β = 1.97 ✦</span>
+      </div>
+      <div class="subplot-canvas-wrap"><canvas id="fm-3" height="150"></canvas></div>
+      <div class="subplot-footer">efm = ac · cos(2π·fc·t + β·sin(2π·fm·t))</div>
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<div id="site-footer" style="display:none;">
+  <div class="footer-inner">🍭 MADHU MITHAA &nbsp;·&nbsp; SCILAB SIGNAL LAB &nbsp;·&nbsp; AM · DSBSC · SSBSC · FM 🍬</div>
+</div>
+
+<script>
+const TAU = 2 * Math.PI;
+const sig = {
+  msg: (t,A,f)        => A * Math.cos(TAU*f*t),
+  am:  (t,Am,Ac,fm,fc)=> (Ac + Am*Math.cos(TAU*fm*t)) * Math.cos(TAU*fc*t),
+  dsb: (t,Am,Ac,fm,fc)=> { const em=Am*Math.cos(TAU*fm*t); return ((Ac+em)-(Ac-em))*Math.cos(TAU*fc*t); },
+  ssb: (t,Am,Ac,fm,fc)=> 0.5*Am*Ac*Math.cos(TAU*(fc+fm)*t),
+  fm:  (t,am,ac,fm,fc,b)=> ac*Math.cos(TAU*fc*t + b*Math.sin(TAU*fm*t)),
+};
+
+function draw(id, fn, color, pts=800, glow=true) {
+  const c = document.getElementById(id); if(!c) return;
+  const W = c.offsetWidth || c.parentElement?.offsetWidth || 600;
+  c.width = W; const H = c.height;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0,0,W,H);
+  ctx.strokeStyle='rgba(0,0,0,0.06)'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(0,H/2); ctx.lineTo(W,H/2); ctx.stroke();
+  const ys = Array.from({length:pts},(_,i)=>fn(i/pts));
+  const peak = Math.max(...ys.map(Math.abs)) || 1;
+  if(glow){
+    ctx.strokeStyle=color+'44'; ctx.lineWidth=8;
+    ctx.shadowColor=color; ctx.shadowBlur=20;
+    ctx.beginPath();
+    ys.forEach((y,i)=>{ const x=i/pts*W,yp=H/2-(y/peak)*(H/2-14); i?ctx.lineTo(x,yp):ctx.moveTo(x,yp); });
+    ctx.stroke(); ctx.shadowBlur=0;
+  }
+  ctx.strokeStyle=color; ctx.lineWidth=2.2;
+  ctx.shadowColor=color; ctx.shadowBlur=glow?8:0;
+  ctx.beginPath();
+  ys.forEach((y,i)=>{ const x=i/pts*W,yp=H/2-(y/peak)*(H/2-14); i?ctx.lineTo(x,yp):ctx.moveTo(x,yp); });
+  ctx.stroke(); ctx.shadowBlur=0;
+}
+
+function renderPreviews() {
+  draw('prev-am',  t=>sig.am(t,4.85,7.76,1,10),      '#ff3d9a', 600, false);
+  draw('prev-dsb', t=>sig.dsb(t,6.22,9.952,1,10),    '#7c3aff', 600, false);
+  draw('prev-ssb', t=>sig.ssb(t,6.22,9.952,1,10),    '#ff8c00', 600, false);
+  draw('prev-fm',  t=>sig.fm(t,8.96,14.336,1,10,1.97),'#00b87c', 600, false);
+}
+
+function renderExp(name) {
+  const colors = { am:'#ff3d9a', dsb:'#7c3aff', ssb:'#ff8c00', fm:'#00b87c' };
+  const col = colors[name];
+  if(name==='am'){
+    draw('am-1', t=>sig.msg(t,4.85,1), col);
+    draw('am-2', t=>sig.msg(t,7.76,10), col);
+    draw('am-3', t=>sig.am(t,4.85,7.76,1,10), col);
+  } else if(name==='dsb'){
+    draw('dsb-1', t=>sig.msg(t,6.22,1), col);
+    draw('dsb-2', t=>sig.msg(t,9.952,10), col);
+    draw('dsb-3', t=>sig.dsb(t,6.22,9.952,1,10), col);
+  } else if(name==='ssb'){
+    draw('ssb-1', t=>sig.msg(t,6.22,1), col);
+    draw('ssb-2', t=>sig.msg(t,9.952,10), col);
+    draw('ssb-3', t=>sig.ssb(t,6.22,9.952,1,10), col);
+  } else if(name==='fm'){
+    draw('fm-1', t=>sig.msg(t,8.96,1), col);
+    draw('fm-2', t=>sig.msg(t,14.336,10), col);
+    draw('fm-3', t=>sig.fm(t,8.96,14.336,1,10,1.97), col);
+  }
+}
+
+let current = null;
+
+function showExp(name) {
+  document.getElementById('dash').classList.remove('active');
+  document.getElementById('site-footer').style.display='none';
+  if(current) document.getElementById('page-'+current).classList.remove('active');
+  current = name;
+  const page = document.getElementById('page-'+name);
+  page.classList.add('active');
+  window.scrollTo(0,0);
+  requestAnimationFrame(()=>{
+    renderExp(name);
+    page.querySelectorAll('.subplot-block').forEach((el,i)=>{
+      setTimeout(()=>el.classList.add('show'), 150+i*130);
+    });
+  });
+}
+
+function goBack() {
+  if(current){
+    document.getElementById('page-'+current).classList.remove('active');
+    document.getElementById('page-'+current).querySelectorAll('.subplot-block').forEach(el=>el.classList.remove('show'));
+    current=null;
+  }
+  document.getElementById('dash').classList.add('active');
+  document.getElementById('site-footer').style.display='block';
+  window.scrollTo(0,0);
+}
+
+window.addEventListener('load', ()=>{
+  requestAnimationFrame(renderPreviews);
+  document.getElementById('site-footer').style.display='block';
+});
+window.addEventListener('resize', ()=>{ renderPreviews(); if(current) renderExp(current); });
+</script>
+</body>
+</html>
